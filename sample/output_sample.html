@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サンプルシステム DFD</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de;
+    --code-bg: #f6f8fa; --accent: #0969da; --hl: #fff8c5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --border: #30363d;
+      --code-bg: #161b22; --accent: #58a6ff; --hl: #3a3300;
+    }
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0 auto; max-width: 1100px; padding: 24px 20px 80px;
+    background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+    line-height: 1.7;
+  }
+  h1 { border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  h2 { border-bottom: 1px solid var(--border); padding-bottom: .2em; margin-top: 2em; }
+  h3 { margin-top: 1.6em; }
+  a { color: var(--accent); }
+  pre, code { background: var(--code-bg); border-radius: 6px; }
+  code { padding: .15em .4em; }
+  pre { padding: 12px 16px; overflow-x: auto; }
+  pre code { padding: 0; }
+
+  /* 表示切り替えタブ */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 12px 0; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    font: inherit; font-size: .9em; padding: 6px 14px; cursor: pointer;
+    background: var(--bg); color: var(--fg); border: 0; border-right: 1px solid var(--border);
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+  /* 図の枠と、右下の凡例（小さめ） */
+  .diagram { border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; text-align: center; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: flex-end; margin-top: 8px; font-size: .72em; color: var(--fg); }
+  .lg { display: inline-flex; align-items: center; gap: 5px; line-height: 1.4; }
+  .lg svg { flex: none; }
+
+  /* 詳細セクション */
+  section.node { scroll-margin-top: 16px; padding: 4px 12px; border-left: 3px solid transparent; }
+  section.node:target { background: var(--hl); border-left-color: var(--accent); }
+  section.node h4 { margin: .8em 0 .2em; font-size: 1.05em; }
+  .kind { font-size: .75em; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 0 .6em; margin-left: .5em; font-weight: normal; }
+  .kind.warn { color: #dc2626; border-color: #dc2626; }
+  .kind.pend { color: #b45309; border-color: #d97706; }
+  ul.why { margin: .2em 0 .4em; padding-left: 1.4em; font-size: .85em; color: var(--muted); }
+  td.t-viol { color: #dc2626; white-space: nowrap; }
+  td.t-pend { color: #b45309; white-space: nowrap; }
+  .back { font-size: .8em; margin-left: .5em; font-weight: normal; }
+  table.meta { border-collapse: collapse; font-size: .9em; margin: 4px 0 8px; }
+  table.meta th, table.meta td { border: 1px solid var(--border); padding: 2px 10px; text-align: left; }
+  table.meta th { background: var(--code-bg); font-weight: normal; color: var(--muted); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<h1>サンプルシステム DFD</h1>
+<table class="meta" id="docInfo"></table>
+
+<h3 id="context">概略図</h3>
+<div class="diagram">
+  <div id="contextDiagram">読み込み中…</div>
+</div>
+
+<h3 id="dfd">DFD</h3>
+
+<div class="toolbar">
+  <div class="seg" id="modeSwitch" role="group" aria-label="表示切り替え">
+    <button type="button" data-mode="base" aria-pressed="true">概要</button>
+    <button type="button" data-mode="detail" aria-pressed="false">詳細</button>
+    <button type="button" data-mode="place" aria-pressed="false">場所</button>
+    <button type="button" data-mode="name" aria-pressed="false">各名称</button>
+  </div>
+</div>
+
+<div class="diagram">
+  <div id="diagram">読み込み中…</div>
+  <div class="legend">
+    <span class="lg"><svg width="28" height="16" viewBox="0 0 28 16"><rect x="1" y="2" width="26" height="12" fill="#fde8c8" stroke="#b45309" stroke-width="2"/></svg>外部実体（入力元）</span>
+    <span class="lg"><svg width="28" height="16" viewBox="0 0 28 16"><polygon points="6,2 22,2 27,8 22,14 6,14 1,8" fill="#fde8c8" stroke="#b45309" stroke-width="2"/></svg>外部実体（出力先）</span>
+    <span class="lg"><svg width="28" height="16" viewBox="0 0 28 16"><ellipse cx="14" cy="8" rx="13" ry="7" fill="#d6e8ff" stroke="#1d4ed8" stroke-width="2"/></svg>プロセス</span>
+    <span class="lg"><svg width="28" height="16" viewBox="0 0 28 16"><rect x="1" y="2" width="26" height="12" fill="#e6f4ea"/><line x1="1" y1="2" x2="27" y2="2" stroke="#15803d" stroke-width="2"/><line x1="1" y1="14" x2="27" y2="14" stroke="#15803d" stroke-width="2"/></svg>データストア（ファイル）</span>
+    <span class="lg"><svg width="28" height="16" viewBox="0 0 28 16"><path d="M2 4 a12 3 0 0 1 24 0 v8 a12 3 0 0 1 -24 0 z" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.8"/><path d="M2 4 a12 3 0 0 0 24 0" fill="none" stroke="#7e22ce" stroke-width="1.5"/></svg>データストア（DB）</span>
+    <span class="lg"><svg width="28" height="16" viewBox="0 0 28 16"><rect x="1" y="2" width="26" height="12" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 2"/></svg>⚠ 作法違反（赤）</span>
+  </div>
+</div>
+
+<h3 id="warnings">作法違反の一覧</h3>
+<div id="warnSummary"></div>
+<table class="meta" id="warnTable"></table>
+
+<h3>各要素の詳細</h3>
+<div id="nodes"></div>
+
+<!--
+==========================================================================
+  Mermaid 編集用の表（VS Codeで編集する想定）
+  ・この2つの表は <script type="text/plain"> 内にあるため、
+    ブラウザでHTMLとして開いたときは表示されません。
+  ・ここを編集して保存すると、図・凡例・下部の詳細セクションに反映されます。
+  ・区切りは半角の「|」です。セルの中に半角の「|」は書かないでください。
+  ・記入が不要な箇所（その種別に該当しない列、ラベルなしの矢印など）には「―」を書きます。「―」は空欄として読み込まれます。
+    記入が必要なのに未記入の箇所は「（要記入）」です。
+  ・作法: Yourdon & DeMarco の DFD。ただし見やすさのため、次の形の使い分けを追加しています（作法との差）。
+    外部実体（入力元）=四角 / 外部実体（出力先）=六角形 / プロセス=円 / データストア（ファイル）=二本線 / データストア（DB）=円柱。
+    外部実体が入力元か出力先かは、矢印の向きから自動で決まります（プロセスなどから矢印を受ける外部実体が出力先。入力元でもあれば「入力元・出力先」で、六角形）。
+  ・ノード表の「種別」: ext=外部実体 / proc=プロセス / file=データストア（ファイル） / db=データストア（DB）
+  ・「番号」はプロセス（proc）の行にのみ記入します（DFDのプロセス番号。1, 2, 3 …）。
+  ・警告は2種類です。作法違反（赤）= Yourdon & DeMarco の規則に反している。図・「作法違反の一覧」・各要素の詳細に表示されます。
+    未記入（橙）= 「（要記入）」が残っている（作法違反ではない）。各要素の詳細と、ページ上部の図の管理情報にだけ表示されます。
+  ・矢印表の「入力元の概要」「出力先の概要」は、矢印を編集するときの補足情報です（ノード表の「概要（表示名）」。読み込みには使いません）。
+    IDを変えたときは、合わせて書き換えてください。
+  ・矢印表の「ラベル」: 名前が必要な矢印（外部実体やプロセスとの矢印）で、名前が分からないときは「（要記入）」を書きます。
+    データストアとの間の矢印は、名前を省略できるので「―」でかまいません。
+  ・「場所」は全種別の行に記入します（場所タブに表示。データベースではDB名を書く）。
+  ・「ファイル名」は ext / proc / file の行に記入します。データベースの行は、「ファイル名」ではなく
+    「スキーマ名」「テーブル名」を記入します（各名称タブに表示）。
+  ・「処理概要」「入力」「出力」はプロセス（proc）の行にのみ記入します。
+    「入力」「出力」にはデータの詳細（項目名・カラム名など）を、「、」区切りで記入します（例: 受注ID、受注日、金額）。
+  ・「ファイル形式」「データ構造」は ext / file / db の行に記入します
+    （dbでは「ファイル形式」にDB種別、「データ構造」にテーブル構造などを書く）。
+  ・「ID」は半角英数字とアンダースコアのみ（先頭は英字）。重複不可。
+  ・設定表の「対象システム名」「版」「作成日」「作成者」は、ページ上部の管理情報として表示されます（不要な行は「―」）。
+  ・設定表の「向き」: LR（左→右）/ RL（右→左）/ TB（上→下）/ TD（TBと同じ）/ BT（下→上）。
+==========================================================================
+-->
+<!-- ▼ 設定表 -->
+<script type="text/plain" id="settingTable">
+| 設定 | 値 |
+|------|----|
+| 向き | LR |
+| 対象システム名 | サンプルシステム |
+| 版 | 1.0 |
+| 作成日 | （要記入） |
+| 作成者 | （要記入） |
+</script>
+
+<!-- ▼ ノード表 -->
+<script type="text/plain" id="nodeTable">
+| ID   | 種別 | 番号 | 概要（表示名）  | 見出し          | ファイル名 | スキーマ名 | テーブル名 | 場所（DBはDB名） | 処理概要                             | 入力                       | 出力         | ファイル形式 | データ構造 |
+|------|------|------|-----------------|-----------------|------------|------------|------------|------------------|--------------------------------------|----------------------------|--------------|--------------|------------|
+| CRM  | ext  | ―    | CRMシステム     | CRMシステム     | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| P1   | proc | 1    | 顧客抽出        | 顧客抽出        | （要記入） | ―          | ―          | （要記入）       | CRMから顧客データを抽出してCSV化     | CRMシステム                | 顧客CSV      | ―            | ―          |
+| F1   | file | ―    | 顧客CSV         | 顧客CSV         | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | CSV          | （要記入） |
+| WEB  | ext  | ―    | Webアクセスログ | Webアクセスログ | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| P2   | proc | 2    | ログ収集        | ログ収集        | （要記入） | ―          | ―          | （要記入）       | Webアクセスログを収集して保存        | Webアクセスログ            | 生ログ       | ―            | ―          |
+| F2   | file | ―    | 生ログ          | 生ログ          | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| POS  | ext  | ―    | POSシステム     | POSシステム     | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| P3   | proc | 3    | 売上抽出        | 売上抽出        | （要記入） | ―          | ―          | （要記入）       | POSから売上データを抽出してCSV化     | POSシステム                | 売上CSV      | ―            | ―          |
+| F3   | file | ―    | 売上CSV         | 売上CSV         | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | CSV          | （要記入） |
+| P4   | proc | 4    | 名寄せ          | 名寄せ          | （要記入） | ―          | ―          | （要記入）       | 名寄せルールで顧客を統合して登録     | 顧客CSV、名寄せルール      | 顧客マスタ   | ―            | ―          |
+| P5   | proc | 5    | セッション化    | セッション化    | （要記入） | ―          | ―          | （要記入）       | 生ログをセッション単位にまとめて登録 | 生ログ                     | 行動DB       | ―            | ―          |
+| P6   | proc | 6    | 売上整形        | 売上整形        | （要記入） | ―          | ―          | （要記入）       | 売上CSVを整形して登録                | 売上CSV                    | 売上DB       | ―            | ―          |
+| CFG1 | file | ―    | 名寄せルール    | 名寄せルール    | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| DB1  | db   | ―    | 顧客マスタ      | 顧客マスタ      | ―          | （要記入） | （要記入） | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| DB2  | db   | ―    | 行動DB          | 行動DB          | ―          | （要記入） | （要記入） | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| DB3  | db   | ―    | 売上DB          | 売上DB          | ―          | （要記入） | （要記入） | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| P7   | proc | 7    | 顧客別集計      | 顧客別集計      | （要記入） | ―          | ―          | （要記入）       | 顧客・行動・売上を顧客別に集計       | 顧客マスタ、行動DB、売上DB | 顧客別サマリ | ―            | ―          |
+| DB4  | db   | ―    | 顧客別サマリ    | 顧客別サマリ    | ―          | （要記入） | （要記入） | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| P8   | proc | 8    | セグメント分け  | セグメント分け  | （要記入） | ―          | ―          | （要記入）       | 顧客別サマリを基にセグメントに分類   | 顧客別サマリ               | セグメントDB | ―            | ―          |
+| DB5  | db   | ―    | セグメントDB    | セグメントDB    | ―          | （要記入） | （要記入） | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| P9   | proc | 9    | レポート作成    | レポート作成    | （要記入） | ―          | ―          | （要記入）       | セグメント情報から月次レポートを作成 | セグメントDB、レポート設定 | 月次レポート | ―            | ―          |
+| F4   | file | ―    | 月次レポート    | 月次レポート    | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+| CFG2 | file | ―    | レポート設定    | レポート設定    | （要記入） | ―          | ―          | （要記入）       | ―                                    | ―                          | ―            | （要記入）   | （要記入） |
+</script>
+
+<!-- ▼ 矢印表 -->
+<script type="text/plain" id="edgeTable">
+| 開始ID | 矢印 | ラベル                                        | 終了ID | 入力元の概要    | 出力先の概要   |
+|--------|------|-----------------------------------------------|--------|-----------------|----------------|
+| CRM    | -->  | （要記入）                                    | P1     | CRMシステム     | 顧客抽出       |
+| P1     | -->  | ―                                             | F1     | 顧客抽出        | 顧客CSV        |
+| WEB    | -->  | （要記入）                                    | P2     | Webアクセスログ | ログ収集       |
+| P2     | -->  | ―                                             | F2     | ログ収集        | 生ログ         |
+| POS    | -->  | （要記入）                                    | P3     | POSシステム     | 売上抽出       |
+| P3     | -->  | ―                                             | F3     | 売上抽出        | 売上CSV        |
+| F1     | -->  | ―                                             | P4     | 顧客CSV         | 名寄せ         |
+| F2     | -->  | ―                                             | P5     | 生ログ          | セッション化   |
+| F3     | -->  | ―                                             | P6     | 売上CSV         | 売上整形       |
+| CFG1   | -->  | ―                                             | P4     | 名寄せルール    | 名寄せ         |
+| P4     | -->  | ―                                             | DB1    | 名寄せ          | 顧客マスタ     |
+| P5     | -->  | ―                                             | DB2    | セッション化    | 行動DB         |
+| P6     | -->  | ―                                             | DB3    | 売上整形        | 売上DB         |
+| %%     | ―    | 次の3行は、顧客マスタが先に並ぶようここに置く | ―      | ―               | ―              |
+| DB1    | -->  | ―                                             | P7     | 顧客マスタ      | 顧客別集計     |
+| DB2    | -->  | ―                                             | P7     | 行動DB          | 顧客別集計     |
+| DB3    | -->  | ―                                             | P7     | 売上DB          | 顧客別集計     |
+| P7     | -->  | ―                                             | DB4    | 顧客別集計      | 顧客別サマリ   |
+| DB4    | -->  | ―                                             | P8     | 顧客別サマリ    | セグメント分け |
+| P8     | -->  | ―                                             | DB5    | セグメント分け  | セグメントDB   |
+| DB5    | -->  | ―                                             | P9     | セグメントDB    | レポート作成   |
+| P9     | -->  | ―                                             | F4     | レポート作成    | 月次レポート   |
+| CFG2   | -->  | ―                                             | P9     | レポート設定    | レポート作成   |
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+/* ================================================================
+   作法: Yourdon & DeMarco の DFD
+     外部実体=四角、プロセス=円（番号つき）、データストア=二本線、データフロー=名前つきの矢印
+   データは最下部の表（settingTable / nodeTable / edgeTable）から読み込む。
+   ================================================================ */
+const KIND_NAME = { ext:"外部実体", proc:"プロセス", file:"データストア（ファイル）", db:"データストア（DB）" };
+const KIND_CLASS = { ext:"dfdExt", proc:"dfdProc", file:"dfdFile", db:"dfdDb" };   // 出力先の外部実体は dfdSink
+const COLS = ["id","kind","no","base","title","file","schema","table","place","desc","input","output","fmt","struct"];
+const isStore = k => k === "file" || k === "db";
+
+const readRows = id => document.getElementById(id).textContent.split("\n").map(l => l.trim()).filter(Boolean);
+const splitCells = line => line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+const isSep = cells => cells.every(c => /^[-: ]*$/.test(c));
+const NA = "―";                         // 記入不要な箇所に書く記号。空欄として扱う
+const val = v => (v === NA ? "" : (v || ""));
+
+const NODES = readRows("nodeTable").map(splitCells)
+  .filter(c => !isSep(c) && c[0] !== "ID")
+  .map(c => {
+    const o = {};
+    COLS.forEach((k, i) => { o[k] = val(c[i]); });
+    if (!o.title) o.title = o.base;
+    return o;
+  });
+
+const SETTINGS = Object.fromEntries(readRows("settingTable").map(splitCells)
+  .filter(c => !isSep(c) && c[0] !== "設定").map(c => [c[0], val(c[1])]));
+const DIRECTIONS = ["LR", "RL", "TB", "TD", "BT"];
+const DIRECTION = (SETTINGS["向き"] || "LR").toUpperCase();
+
+// 矢印表の列: 開始ID | 矢印 | ラベル | 終了ID | 入力元の概要 | 出力先の概要（コメント行は 開始ID=%% 、ラベル列に本文）
+// 「入力元の概要」「出力先の概要」は、矢印を編集するときの補足情報（末尾の2列）。読み込みには使わない
+const EDGES = readRows("edgeTable").map(l => {
+  if (l.startsWith("%%")) return { comment: l };
+  const c = splitCells(l);
+  if (isSep(c) || c[0] === "開始ID") return null;
+  if (c[0] === "%%") return { comment: "%% " + val(c[2]) };
+  return { from: c[0], arrow: val(c[1]) || "-->", label: val(c[2]), to: val(c[3]) };
+}).filter(Boolean);
+const ARROW_RE = /^[<ox]?(-{2,}|={2,}|-\.+-)[>ox]?$/;   // Mermaidの矢印として成立する形
+const DFD_ARROW_RE = /^-{2,}>$/;                        // Yourdon & DeMarco のデータフロー（実線・片方向）
+
+const BY = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+// 外部実体の役割: 矢印の向きから決める（入力元=外部実体から出る矢印がある / 出力先=外部実体へ入る矢印がある）
+const flows = EDGES.filter(e => !e.comment && BY[e.from] && BY[e.to]);
+const SOURCES = new Set(flows.filter(e => BY[e.from].kind === "ext" && BY[e.to].kind !== "ext").map(e => e.from));
+const SINKS = new Set(flows.filter(e => BY[e.to].kind === "ext" && BY[e.from].kind !== "ext").map(e => e.to));
+const extRole = id => SINKS.has(id) && SOURCES.has(id) ? "入力元・出力先" : SINKS.has(id) ? "出力先" : SOURCES.has(id) ? "入力元" : "";
+const esc = s => s.replace(/"/g, "#quot;");
+
+function validate() {
+  if (!DIRECTIONS.includes(DIRECTION)) throw new Error("設定表の「向き」が不正です（LR / RL / TB / TD / BT）: " + DIRECTION);
+  EDGES.forEach(e => {
+    if (!e.comment && !ARROW_RE.test(e.arrow)) throw new Error("矢印表の「矢印」が不正です: " + e.from + " " + e.arrow + " " + e.to);
+  });
+  const ids = new Set();
+  NODES.forEach(n => {
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(n.id)) throw new Error("ノードIDが不正です: " + n.id);
+    if (ids.has(n.id)) throw new Error("ノードIDが重複しています: " + n.id);
+    if (/^CTX_(SYSTEM|NO_INPUT|NO_OUTPUT)$/.test(n.id)) throw new Error("ノードID「" + n.id + "」は概略図で使うため、使えません");
+    ids.add(n.id);
+    if (!KIND_NAME[n.kind]) throw new Error("種別が不正です（ext / proc / file / db）: " + n.id + " = " + n.kind);
+  });
+  EDGES.forEach(e => {
+    if (e.comment) return;
+    [e.from, e.to].forEach(id => { if (!BY[id]) throw new Error("矢印表に、ノード表にないID「" + id + "」があります"); });
+  });
+}
+
+/* ---- 警告（2種類） ----
+   作法違反: Yourdon & DeMarco の規則に反している（赤）
+   未記入  : 「（要記入）」が残っている。作法違反ではない（橙）
+   作法違反: ノード（矢印なし / 入力なし / 出力なし / 書き込みなし / 読み出しなし / 番号なし / 番号重複）、
+             矢印（プロセスを経由しない / 記法外の矢印 / 名前なし）、概略図のシステム全体（入力なし / 出力なし）
+   未記入  : ノード表の「（要記入）」→ 各要素の詳細に表示 / 設定表（図の管理情報）の「（要記入）」→ ページ上部の管理情報に表示。
+             矢印のラベルの「（要記入）」は、詳細セクションが無いので、図の中の文字がそのまま目印（警告は出さない） */
+const PENDING = "（要記入）";
+const isPending = v => (v || "").includes(PENDING);
+const RULE_TEXT = {
+  "矢印なし":     { rule: "要素の接続",         why: "どのデータフローにもつながっていない。DFDの要素は、データフローでつなぐ" },
+  "入力なし":     { rule: "プロセスの入出力",   why: "プロセスには、入力のデータフローが1本以上必要。入力のないプロセスは「奇跡」（出力の元が分からない）" },
+  "出力なし":     { rule: "プロセスの入出力",   why: "プロセスには、出力のデータフローが1本以上必要。出力のないプロセスは「ブラックホール」（データが消える）" },
+  "書き込みなし": { rule: "データストアの入出力", why: "データストアには、書き込みのデータフローが1本以上必要。どのプロセスもデータを入れていない" },
+  "読み出しなし": { rule: "データストアの入出力", why: "データストアには、読み出しのデータフローが1本以上必要。どのプロセスも使っていない" },
+  "番号なし":     { rule: "プロセスの番号",     why: "プロセスには、番号を付ける" },
+  "番号重複":     { rule: "プロセスの番号",     why: "プロセスの番号は、図の中で重複させない" },
+  "プロセスを経由しない": { rule: "データフローの接続", why: "データフローは、少なくとも片側がプロセス。外部実体やデータストアどうしを、直接つながない" },
+  "記法外の矢印": { rule: "データフローの記法", why: "データフローは、実線の片方向（-->）。点線・太線・双方向などは使わない" },
+  "名前なし":     { rule: "データフローの名前", why: "データフローには、流れるデータの名前（名詞）が必要。データストアとの間の矢印は、名前を省略できる" },
+  "ctx入力なし":  { rule: "プロセスの入出力",   why: "システム全体にも、入力が必要。外部実体から受け取るデータフローが1本もない（概略図に、入力元の項目を点線で示している）" },
+  "ctx出力なし":  { rule: "プロセスの入出力",   why: "システム全体にも、出力が必要。外部実体へ渡すデータフローが1本もない。出力のないシステムは「ブラックホール」（概略図に、出力先の項目を点線で示している）" }
+};
+const PEND_WHY = "「（要記入）」が残っている。作法違反ではない（値が未入力）";
+const DOC_KEYS = ["対象システム名", "版", "作成日", "作成者"];
+const FIELD_KEYS = ["file", "schema", "table", "place", "desc", "input", "output", "fmt", "struct"];
+const fieldName = (n, k) => ({ file: "ファイル名", schema: "スキーマ名", table: "テーブル名", place: n.kind === "db" ? "DB名" : "場所",
+  desc: "処理概要", input: "入力", output: "出力", fmt: n.kind === "db" ? "DB種別" : "ファイル形式", struct: "データ構造" })[k];
+const SCOPE_RANK = { "ノード": 0, "矢印": 1, "概略図": 2, "管理情報": 3 };
+
+function checkRules() {
+  const items = [], nodeV = {}, nodeP = {}, edgeV = [], edgeP = [], ctxV = [];
+  const nm = n => (n.kind === "proc" && n.no ? n.no + " " : "") + n.title;
+  const viol = (scope, target, anchor, key, text) => items.push({ type: "作法違反", scope, target, anchor, label: text || key, rule: RULE_TEXT[key].rule, why: RULE_TEXT[key].why });
+  const pend = (scope, target, anchor, label) => items.push({ type: "未記入", scope, target, anchor, label: "未記入: " + label, rule: "", why: PEND_WHY });
+
+  // --- ノード ---
+  const inCnt = {}, outCnt = {};
+  EDGES.forEach(e => { if (e.comment) return; outCnt[e.from] = (outCnt[e.from] || 0) + 1; inCnt[e.to] = (inCnt[e.to] || 0) + 1; });
+  const nums = {};
+  NODES.forEach(n => {
+    const i = inCnt[n.id] || 0, o = outCnt[n.id] || 0, v = [];
+    if (!i && !o) v.push("矢印なし");
+    else if (n.kind === "proc") { if (!i) v.push("入力なし"); if (!o) v.push("出力なし"); }
+    else if (isStore(n.kind))   { if (!i) v.push("書き込みなし"); if (!o) v.push("読み出しなし"); }
+    if (n.kind === "proc") { if (!n.no) v.push("番号なし"); else (nums[n.no] = nums[n.no] || []).push(n.id); }
+    nodeV[n.id] = v;
+  });
+  Object.values(nums).filter(a => a.length > 1).forEach(a => a.forEach(id => nodeV[id].push("番号重複")));
+  NODES.forEach(n => {
+    nodeV[n.id].forEach(k => viol("ノード", nm(n), n.id, k));
+    const f = FIELD_KEYS.filter(k => isPending(n[k])).map(k => fieldName(n, k));
+    nodeP[n.id] = f;
+    if (f.length) pend("ノード", nm(n), n.id, f.join("・"));
+  });
+
+  // --- 矢印 ---
+  EDGES.forEach((e, k) => {
+    if (e.comment) { edgeV[k] = []; edgeP[k] = false; return; }
+    const a = BY[e.from], b = BY[e.to], v = [], target = nm(a) + " → " + nm(b);
+    if (a.kind !== "proc" && b.kind !== "proc") v.push("プロセスを経由しない");
+    if (!DFD_ARROW_RE.test(e.arrow)) v.push("記法外の矢印");
+    if (!e.label && !isStore(a.kind) && !isStore(b.kind)) v.push("名前なし");
+    edgeV[k] = v; edgeP[k] = isPending(e.label);
+    v.forEach(key => viol("矢印", target, null, key));
+  });
+
+  // --- 概略図のシステム全体 ---
+  const sys = SETTINGS["対象システム名"] || PENDING;
+  let ci = 0, co = 0;
+  EDGES.forEach(e => { if (e.comment) return; const a = BY[e.from], b = BY[e.to];
+    if (a.kind === "ext" && b.kind !== "ext") ci++; else if (b.kind === "ext" && a.kind !== "ext") co++; });
+  if (!ci) { ctxV.push("入力なし"); viol("概略図", "入力（" + sys + "）", "context", "ctx入力なし", "入力なし"); }
+  if (!co) { ctxV.push("出力なし"); viol("概略図", "出力（" + sys + "）", "context", "ctx出力なし", "出力なし"); }
+
+  // --- 図の管理情報: 未記入は、ページ上部の管理情報の表のバッジで示す（buildDocInfo） ---
+
+  items.sort((x, y) => (x.type === y.type ? 0 : x.type === "作法違反" ? -1 : 1) || SCOPE_RANK[x.scope] - SCOPE_RANK[y.scope]);
+  return { items, nodeV, nodeP, edgeV, edgeP, ctxV };
+}
+let RULES = { items: [], nodeV: {}, nodeP: {}, edgeV: [], edgeP: [], ctxV: [] };
+const warnLines = v => v.map(k => "⚠ 作法違反: " + k);          // 図には、作法違反だけを出す（未記入は、詳細セクションと図の管理情報にだけ出す）
+const COLOR_V = "#dc2626";
+
+const CLASS_DEFS = [
+  "    classDef dfdExt  fill:#fde8c8,stroke:#b45309,stroke-width:2px,color:#111",
+  "    classDef dfdProc fill:#d6e8ff,stroke:#1d4ed8,stroke-width:2px,color:#111",
+  "    classDef dfdFile fill:#e6f4ea,stroke:#15803d,stroke-width:2px,color:#111",
+  "    classDef dfdDb   fill:#f3e8ff,stroke:#7e22ce,stroke-width:2px,color:#111",
+  "    classDef dfdSink fill:#fde8c8,stroke:#b45309,stroke-width:2px,color:#111"];
+
+// 外部実体（入力元）=四角 / 外部実体（出力先）=六角形 / プロセス=円 / データストア（ファイル）=四角（描画後に上下の二本線へ変換。drawStores）/ データストア（DB）=円柱
+function shape(n, t) {
+  if (n.kind === "proc") return `${n.id}(("${t}"))`;
+  if (n.kind === "db")   return `${n.id}[("${t}")]`;
+  if (n.kind === "ext" && SINKS.has(n.id)) return `${n.id}{{"${t}"}}`;
+  return `${n.id}["${t}"]`;
+}
+const classOf = n => n.kind === "ext" && SINKS.has(n.id) ? "dfdSink" : KIND_CLASS[n.kind];
+
+/* ---- DFD本体のMermaidソース ---- */
+function build(mode) {
+  const label = n => {
+    let t;
+    if (mode === "base")       t = n.base;
+    else if (mode === "name")  t = n.kind === "db" ? [n.schema, n.table].filter(Boolean).join("<br>") : n.file;   // 各名称（db: スキーマ名・テーブル名）
+    else if (mode === "place") t = n.place;
+    else if (n.kind === "proc") t = n.desc;                              // 詳細: プロセス（処理概要のみ）
+    else if (n.kind === "db")   t = n.struct;                            // 詳細: データストア（DB）（データ構造のみ）
+    else t = [n.fmt, n.struct].filter(Boolean).join("<br>");             // 詳細: ext / file
+    t = t || "（未記入）";
+    if (n.kind === "proc" && n.no) t = n.no + "<br>" + t;                // プロセス番号（全タブ）
+    return [...warnLines(RULES.nodeV[n.id] || []), t].join("<br>");
+  };
+  // 矢印表の順に出力し、各ノードは最初に登場した箇所で定義する（元の図と同じ並び）
+  const seen = new Set();
+  const ref = id => {
+    if (seen.has(id)) return id;
+    seen.add(id);
+    return shape(BY[id], esc(label(BY[id])));
+  };
+  const lines = [], redLinks = [];
+  let li = 0;
+  EDGES.forEach((e, k) => {
+    if (e.comment) { lines.push("    " + e.comment); return; }
+    const v = RULES.edgeV[k];
+    const lbl = [...warnLines(v), e.label].filter(Boolean).join("<br>");
+    lines.push(`    ${ref(e.from)} ${e.arrow}${lbl ? `|"${esc(lbl)}"|` : ""} ${ref(e.to)}`);
+    if (v.length) redLinks.push(li);
+    li++;
+  });
+  // 矢印表に現れないノード（孤立ノード）: 図の末尾に描き加える
+  NODES.filter(n => !seen.has(n.id)).forEach(n => { seen.add(n.id); lines.push("    " + shape(n, esc(label(n)))); });
+
+  const cls = ["dfdExt", "dfdSink", "dfdProc", "dfdFile", "dfdDb"].map(c => [c, NODES.filter(n => classOf(n) === c).map(n => n.id)])
+    .filter(([, ids]) => ids.length).map(([c, ids]) => `    class ${ids.join(",")} ${c}`);
+  const warnStyles = NODES.filter(n => (RULES.nodeV[n.id] || []).length)
+    .map(n => `    style ${n.id} stroke:${COLOR_V},stroke-width:3px${isStore(n.kind) ? "" : ",stroke-dasharray:6 3"}`);
+  const linkStyles = redLinks.length ? [`    linkStyle ${redLinks.join(",")} stroke:${COLOR_V},stroke-width:2px`] : [];
+  const clicks = NODES.map(n => `    click ${n.id} "#${n.id.toLowerCase()}" _self`);
+  return ["flowchart " + DIRECTION, ...lines, "", ...CLASS_DEFS, ...cls, ...warnStyles, ...linkStyles, "", ...clicks].join("\n") + "\n";
+}
+
+/* ---- 概略図（システム全体と、外部実体とのデータフロー。システム全体は、対象システム名だけを書いた1つの円）。DFDから自動で作るので常に整合（バランス）する ----
+   入力・出力の項目: 外部実体とのデータフローが無いとき（規則R1の違反）も、項目（点線の外部実体と矢印）を必ず描き、そこに警告を書く */
+const CTX_ID = "CTX_SYSTEM", CTX_NO_IN = "CTX_NO_INPUT", CTX_NO_OUT = "CTX_NO_OUTPUT";
+function buildContext() {
+  const sys = SETTINGS["対象システム名"] || PENDING;
+  const lines = [`flowchart ${DIRECTION}`, `    ${CTX_ID}(("${esc(sys)}"))`];
+  const defined = new Set(), keys = new Set(), redLinks = [], exts = [];
+  let li = 0;
+  const extRef = n => { if (defined.has(n.id)) return n.id; defined.add(n.id); exts.push(n.id); return shape(n, esc(n.base)); };
+  EDGES.forEach(e => {
+    if (e.comment) return;
+    const a = BY[e.from], b = BY[e.to];
+    let ext, inbound;
+    if (a.kind === "ext" && b.kind !== "ext") { ext = a; inbound = true; }
+    else if (b.kind === "ext" && a.kind !== "ext") { ext = b; inbound = false; }
+    else return;                                                         // 境界をまたがない矢印は描かない
+    const key = ext.id + "|" + inbound + "|" + e.label;
+    if (keys.has(key)) return;
+    keys.add(key);
+    const v = e.label ? [] : ["名前なし"];
+    const lbl = [...warnLines(v), e.label].filter(Boolean).join("<br>");
+    const lb = lbl ? `|"${esc(lbl)}"|` : "";
+    lines.push(inbound ? `    ${extRef(ext)} -->${lb} ${CTX_ID}` : `    ${CTX_ID} -->${lb} ${extRef(ext)}`);
+    if (v.length) redLinks.push(li);
+    li++;
+  });
+  // 入力・出力の項目（外部実体とのデータフローが無いとき）
+  const missing = [];
+  if (RULES.ctxV.includes("入力なし")) { lines.push(`    ${CTX_NO_IN}["入力元の外部実体<br>（なし）"] -.->|"⚠ 作法違反: 入力なし"| ${CTX_ID}`); missing.push(CTX_NO_IN); redLinks.push(li++); }
+  if (RULES.ctxV.includes("出力なし")) { lines.push(`    ${CTX_ID} -.->|"⚠ 作法違反: 出力なし"| ${CTX_NO_OUT}{{"出力先の外部実体<br>（なし）"}}`); missing.push(CTX_NO_OUT); redLinks.push(li++); }
+  const missStyles = missing.map(id => `    style ${id} stroke:${COLOR_V},stroke-width:3px,stroke-dasharray:6 3`);
+  const srcIds = [...exts.filter(id => !SINKS.has(id)), ...missing.filter(id => id === CTX_NO_IN)];
+  const sinkIds = [...exts.filter(id => SINKS.has(id)), ...missing.filter(id => id === CTX_NO_OUT)];
+  return [...lines, "", CLASS_DEFS[0], CLASS_DEFS[1], CLASS_DEFS[4],
+    ...(srcIds.length ? [`    class ${srcIds.join(",")} dfdExt`] : []), ...(sinkIds.length ? [`    class ${sinkIds.join(",")} dfdSink`] : []), `    class ${CTX_ID} dfdProc`, ...missStyles,
+    ...(redLinks.length ? [`    linkStyle ${redLinks.join(",")} stroke:${COLOR_V},stroke-width:2px`] : []), "",
+    `    click ${CTX_ID} "#dfd" _self`, ...exts.map(id => `    click ${id} "#${id.toLowerCase()}" _self`),
+    ...missing.map(id => `    click ${id} "#warnings" _self`)].join("\n") + "\n";
+}
+
+/* ---- データストアの記号（上下の二本線）: 四角の枠線のうち、上辺と下辺だけを描く ---- */
+function drawStores(root) {
+  root.querySelectorAll("g.node.dfdFile").forEach(g => {
+    const r = g.querySelector("rect");
+    if (!r) return;
+    const w = parseFloat(r.getAttribute("width")), h = parseFloat(r.getAttribute("height"));
+    if (w > 0 && h > 0) r.style.strokeDasharray = `${w} ${h}`;   // 上辺(w)を描く→右辺(h)を空ける→下辺(w)を描く→左辺(h)を空ける
+  });
+}
+
+/* ---- 描画 ---- */
+let seq = 0;
+async function render(elId, src) {
+  const el = document.getElementById(elId);
+  try {
+    applyConfig();
+    const { svg, bindFunctions } = await mermaid.render("dfd-" + (seq++), src);
+    el.innerHTML = svg;
+    if (bindFunctions) bindFunctions(el);   // click を有効化
+    drawStores(el);
+  } catch (e) {
+    el.textContent = "図の描画に失敗しました: " + e.message;
+  }
+}
+const draw = mode => render("diagram", build(mode));
+const drawContext = () => render("contextDiagram", buildContext());
+
+/* ---- DFDの見出し: DFD（対象システム名）。対象システム名が「（…）」の形（例: （要記入））のときは、括弧を重ねない ---- */
+function buildDfdTitle() {
+  const sys = SETTINGS["対象システム名"] || PENDING;
+  document.getElementById("dfd").textContent = "DFD" + (/^（.*）$/.test(sys) ? sys : "（" + sys + "）");
+}
+
+/* ---- ページ上部の管理情報（設定表から） ---- */
+function buildDocInfo() {
+  document.getElementById("docInfo").innerHTML = DOC_KEYS
+    .filter(k => SETTINGS[k])
+    .map(k => `<tr><th>${k}</th><td>${SETTINGS[k]}${isPending(SETTINGS[k]) ? ' <span class="kind pend">⚠ 未記入</span>' : ""}</td></tr>`).join("");
+}
+
+/* ---- 作法違反の一覧（対象・警告・理由）。未記入は出さない（詳細セクションと図の管理情報にだけ出す） ---- */
+function buildWarnings() {
+  const v = RULES.items.filter(i => i.type === "作法違反");
+  document.getElementById("warnSummary").textContent = `作法違反 ${v.length} 件`;
+  const head = "<tr><th>対象</th><th>警告</th><th>理由</th></tr>";
+  const rows = v.map(i => {
+    const tgt = i.anchor ? `<a href="#${i.anchor.toLowerCase()}">${i.target}</a>` : i.target;
+    return `<tr><td>${i.scope}: ${tgt}</td><td class="t-viol">${i.label}</td><td>【${i.rule}】${i.why}</td></tr>`;
+  });
+  document.getElementById("warnTable").innerHTML = v.length ? head + rows.join("") : "";
+}
+
+/* ---- 下部の詳細セクション生成 ---- */
+function buildSections() {
+  const root = document.getElementById("nodes");
+  root.innerHTML = NODES.map(n => {
+    const ws = RULES.items.filter(i => i.anchor === n.id);
+    const badges = ws.map(w => w.type === "作法違反" ? `<span class="kind warn">⚠ 作法違反: ${w.label}</span>` : '<span class="kind pend">⚠ 未記入</span>').join("");
+    const why = ws.length ? `<ul class="why">${ws.map(w => `<li><b>${w.label}</b>（${w.type}）— ${w.rule ? w.rule + ": " : ""}${w.why}</li>`).join("")}</ul>` : "";
+    return `
+<section class="node" id="${n.id.toLowerCase()}">
+  <h4>${n.kind === "proc" && n.no ? n.no + " " : ""}${n.title}<span class="kind">${KIND_NAME[n.kind]}${n.kind === "ext" && extRole(n.id) ? "（" + extRole(n.id) + "）" : ""}</span>${badges}<a class="back" href="#dfd">↑図へ戻る</a></h4>${why}
+  <table class="meta">
+    ${n.kind === "db"
+      ? `<tr><th>DB種別</th><td>${n.fmt}</td></tr><tr><th>DB名</th><td>${n.place}</td></tr><tr><th>スキーマ名</th><td>${n.schema}</td></tr><tr><th>テーブル名</th><td>${n.table}</td></tr><tr><th>データ構造</th><td>${n.struct}</td></tr>`
+      : `<tr><th>ファイル名</th><td>${n.file}</td></tr><tr><th>場所</th><td>${n.place}</td></tr>${n.kind === "proc"
+        ? `<tr><th>処理概要</th><td>${n.desc}</td></tr><tr><th>入力</th><td>${n.input}</td></tr><tr><th>出力</th><td>${n.output}</td></tr>`
+        : `<tr><th>ファイル形式</th><td>${n.fmt}</td></tr><tr><th>データ構造</th><td>${n.struct}</td></tr>`}`}
+  </table>
+</section>`;
+  }).join("");
+  if (location.hash) {
+    const t = document.getElementById(location.hash.slice(1));
+    if (t) t.scrollIntoView();
+  }
+}
+
+/* ---- 初期化 ---- */
+const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+function applyConfig() {
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "loose",          // click によるリンクに必要
+    theme: dark ? "dark" : "default"
+  });
+}
+
+let ready = true;
+try {
+  validate();
+  RULES = checkRules();
+  buildSections();
+  buildWarnings();
+  buildDocInfo();
+  buildDfdTitle();
+} catch (e) {
+  ready = false;
+  document.getElementById("diagram").textContent = "表の内容に誤りがあります: " + e.message;
+  document.getElementById("contextDiagram").textContent = "表の内容に誤りがあります: " + e.message;
+}
+
+document.querySelectorAll("#modeSwitch button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (!ready) return;
+    document.querySelectorAll("#modeSwitch button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    draw(btn.dataset.mode);
+  });
+});
+
+if (ready) { drawContext(); draw("base"); }
+</script>
+</body>
+</html>
